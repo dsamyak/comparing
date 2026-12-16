@@ -124,7 +124,7 @@ export default function StoryPhase({ onComplete, audioEnabled }) {
           </div>
           <div className="story-mascot">
             <div className="mascot" style={{ width: 50, height: 50, fontSize: '1.4rem' }}>🚀</div>
-            <div className="speech-bubble" style={{ fontSize: '0.8rem', padding: '8px 14px', maxWidth: 180 }}>{s.mascotText}</div>
+            <div className="speech-bubble" style={{ fontSize: '0.88rem', padding: '8px 14px', maxWidth: 280 }}>{s.mascotText}</div>
           </div>
         </div>
       </div>
