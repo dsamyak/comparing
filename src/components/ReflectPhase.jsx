@@ -33,11 +33,13 @@ export default function ReflectPhase({ stats, onRestart, onGoHome, audioEnabled 
   const [step, setStep] = useState(0);
   const [teachIdx, setTeachIdx] = useState(0);
   const [teachAnswered, setTeachAnswered] = useState(false);
+  const [selectedOptIdx, setSelectedOptIdx] = useState(null);
   const [teachCorrect, setTeachCorrect] = useState(0);
   const [confidence, setConfidence] = useState(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const [confettiPieces, setConfettiPieces] = useState([]);
   const narrationRef = useRef(null);
+  const timerRef = useRef(null);
 
   const { score = 0, totalAnswered = 0, xp = 0, maxStreak = 0, worldResults = {} } = stats || {};
   const pct = totalAnswered > 0 ? Math.round((score / totalAnswered) * 100) : 0;
@@ -61,9 +63,10 @@ export default function ReflectPhase({ stats, onRestart, onGoHome, audioEnabled 
     }
   }, [showConfetti]);
 
-  const handleTeachAnswer = useCallback((option) => {
+  const handleTeachAnswer = useCallback((option, idx) => {
     if (teachAnswered) return;
     setTeachAnswered(true);
+    setSelectedOptIdx(idx);
     narrationRef.current?.cancel();
     if (option.correct) {
       setTeachCorrect(c => c + 1);
@@ -73,8 +76,9 @@ export default function ReflectPhase({ stats, onRestart, onGoHome, audioEnabled 
       sounds.wrong();
       if (audioEnabled) narrationRef.current = narrate(reflectWrongNarration(), true);
     }
-    setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       setTeachAnswered(false);
+      setSelectedOptIdx(null);
       if (teachIdx + 1 < REFLECT_QUESTIONS.length) {
         setTeachIdx(i => i + 1);
       } else {
@@ -89,7 +93,7 @@ export default function ReflectPhase({ stats, onRestart, onGoHome, audioEnabled 
     setShowConfetti(true);
     narrationRef.current?.cancel();
     if (audioEnabled) narrationRef.current = narrate(reflectCertificateNarration(pct), true);
-    setTimeout(() => setStep(2), 1000);
+    timerRef.current = setTimeout(() => setStep(2), 1000);
   }, [audioEnabled, pct]);
 
   useEffect(() => {
@@ -100,7 +104,11 @@ export default function ReflectPhase({ stats, onRestart, onGoHome, audioEnabled 
   }, [step, audioEnabled]);
 
   useEffect(() => {
-    return () => { narrationRef.current?.cancel(); stopNarration(); };
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      narrationRef.current?.cancel();
+      stopNarration();
+    };
   }, []);
 
   // Step 0: Teach the Mascot
@@ -120,8 +128,8 @@ export default function ReflectPhase({ stats, onRestart, onGoHome, audioEnabled 
           <div className="reflect-options">
             {rq.options.map((opt, i) => (
               <button key={i}
-                className={`reflect-option ${teachAnswered ? (opt.correct ? 'correct' : 'wrong') : ''}`}
-                onClick={() => handleTeachAnswer(opt)} disabled={teachAnswered}>
+                className={`reflect-option ${teachAnswered ? (opt.correct ? 'correct' : i === selectedOptIdx ? 'wrong' : '') : ''}`}
+                onClick={() => handleTeachAnswer(opt, i)} disabled={teachAnswered}>
                 <span className="reflect-option-emoji">{opt.emoji}</span>
                 <span>{opt.text}</span>
               </button>

@@ -5,14 +5,14 @@ import PlaceValueLadder from './PlaceValueLadder';
 
 const STORY_SLIDES = [
   {
-    image: '/assets/images/sarah_pilot_1780392466795.png',
+    image: '/assets/images/story_sarah_cockpit.jpg',
     title: "Mission Control Needs You",
     text: "Sarah's fuel reads 3,847. John's reads 4,219. Mission Control announces only the pilot with the bigger number gets to launch!",
     highlight: '"Which is bigger: 3,847 or 4,219?"',
     mascotText: "We have to compare the numbers! 🚀",
   },
   {
-    image: '/assets/images/mike_fuel_engineer_1780392563372.png',
+    image: '/assets/images/story_mike_fuel.jpg',
     title: "The Fuel Engineer's Advice",
     text: 'Mike the fuel engineer says "Bigger number = more fuel = longer flight!" But how do you know which is bigger when the numbers are so huge?',
     highlight: '"How do we compare them?"',
@@ -20,8 +20,15 @@ const STORY_SLIDES = [
   },
   {
     customRender: () => (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', padding: '20px' }}>
-        <PlaceValueLadder numbers={[3847, 4219]} highlightDiff={true} />
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', minHeight: '280px', padding: '16px', overflow: 'hidden' }}>
+        <img
+          src="/assets/images/story_ladder_bg.jpg"
+          alt="Place Value Ladder Hologram"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
+        />
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <PlaceValueLadder numbers={[3847, 4219]} labels={['Sarah', 'John']} highlightDiff={true} />
+        </div>
       </div>
     ),
     title: "The Place Value Ladder",
@@ -30,14 +37,14 @@ const STORY_SLIDES = [
     mascotText: "Place value is the secret! 💡",
   },
   {
-    image: '/assets/images/priya_mission_control_1780392548784.png',
+    image: '/assets/images/story_priya_control.jpg',
     title: "A New Challenge",
     text: "But wait! Lena, Omar, and Aiko also want to race! Now we have to ORDER all their fuel readings from least to greatest.",
     highlight: '"Ordering numbers: Least to Greatest"',
     mascotText: "We can use the ladder again! 🪜",
   },
   {
-    image: '/assets/images/rocket_a_1780392590329.png',
+    image: '/assets/images/launch_pad_tower.jpg',
     title: "Blast Off!",
     text: 'Using the Place Value Ladder, Mission Control orders all the rockets. The race begins and the rockets blast off into space!',
     highlight: '"You are ready to compare and order!"',
@@ -103,7 +110,7 @@ export default function StoryPhase({ onComplete, audioEnabled }) {
         <span className="story-progress-label">{slide + 1} / {STORY_SLIDES.length}</span>
       </div>
       <div className={`story-card ${anim ? 'flipping' : ''}`}>
-        <div className="story-image-section">
+        <div className={`story-image-section ${s.customRender ? 'custom-render' : ''}`}>
           {s.customRender ? s.customRender() : (
             <img src={s.image} alt={s.title} className="story-image" onError={(e) => { e.target.style.display = 'none'; }} />
           )}

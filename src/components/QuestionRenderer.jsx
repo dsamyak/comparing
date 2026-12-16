@@ -1,38 +1,44 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 
 // Visual aids for comparing and ordering
 function Visual({ question }) {
   if (question.type === 'binary_compare') {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '20px 0', gap: '20px' }}>
-        <div style={{ padding: '20px', background: 'rgba(255,255,255,0.06)', borderRadius: '12px', fontSize: '2.5rem', fontFamily: 'var(--font-display)', fontWeight: 'bold' }}>
-          {question.numA}
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '20px 0', gap: '20px', flexWrap: 'wrap' }}>
+        <div style={{ padding: '16px 24px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '14px', fontSize: '2.3rem', fontFamily: 'var(--font-display)', fontWeight: 'bold' }}>
+          {Number(question.numA).toLocaleString()}
         </div>
-        <div style={{ fontSize: '2rem', color: 'var(--text-secondary)' }}>?</div>
-        <div style={{ padding: '20px', background: 'rgba(255,255,255,0.06)', borderRadius: '12px', fontSize: '2.5rem', fontFamily: 'var(--font-display)', fontWeight: 'bold' }}>
-          {question.numB}
+        <div style={{ fontSize: '2rem', color: 'var(--gold)', fontFamily: 'var(--font-display)', fontWeight: 'bold' }}>?</div>
+        <div style={{ padding: '16px 24px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '14px', fontSize: '2.3rem', fontFamily: 'var(--font-display)', fontWeight: 'bold' }}>
+          {Number(question.numB).toLocaleString()}
         </div>
       </div>
     );
   }
 
-  // order_set or word_problem: no extra visual for now, handled by text
   return null;
 }
 
 // Main Question Renderer
 export default function QuestionRenderer({ question, onAnswer, disabled }) {
   const [selectedOption, setSelectedOption] = useState(null);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    setSelectedOption(null);
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [question]);
 
   const handleOptionClick = useCallback((option) => {
-    if (disabled) return;
+    if (disabled || selectedOption !== null) return;
     setSelectedOption(option);
     const isCorrect = String(option) === String(question.answer);
-    setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       onAnswer(isCorrect);
-      setSelectedOption(null);
-    }, 600);
-  }, [disabled, question.answer, onAnswer]);
+    }, 550);
+  }, [disabled, selectedOption, question.answer, onAnswer]);
 
   return (
     <div>
@@ -47,14 +53,14 @@ export default function QuestionRenderer({ question, onAnswer, disabled }) {
         <div className="options-grid" style={{ gridTemplateColumns: question.type === 'order_set' ? '1fr' : 'repeat(auto-fit, minmax(150px, 1fr))' }}>
           {question.options.map((opt, i) => {
             let cls = 'option-btn';
-            if (disabled) cls += ' disabled';
+            if (disabled || selectedOption !== null) cls += ' disabled';
             if (selectedOption === opt) {
               cls += String(opt) === String(question.answer) ? ' correct' : ' wrong';
-            } else if (disabled && String(opt) === String(question.answer)) {
+            } else if ((disabled || selectedOption !== null) && String(opt) === String(question.answer)) {
               cls += ' correct';
             }
             return (
-              <button key={i} className={cls} onClick={() => handleOptionClick(opt)} style={{ fontSize: question.type === 'order_set' ? '1.2rem' : '1.5rem', padding: '16px' }}>
+              <button key={i} className={cls} onClick={() => handleOptionClick(opt)} style={{ fontSize: question.type === 'order_set' ? '1.15rem' : '1.4rem', padding: '16px' }}>
                 {opt}
               </button>
             );

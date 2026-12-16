@@ -5,19 +5,36 @@ export function createQuestionEngine(seed = Date.now()) {
   return {
     randomInt: (min, max) => Math.floor(rng() * (max - min + 1)) + min,
     randomChoice: (arr) => arr[Math.floor(rng() * arr.length)],
-    shuffle: (arr) => [...arr].sort(() => rng() - 0.5),
+    shuffle: (arr) => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    },
   };
 }
 
 function levelRange(level) {
-  return level === 1 ? { min: 100,  max: 999  }
-       : level === 2 ? { min: 1000, max: 4999 }
-       :               { min: 5000, max: 9999 };
+  const ranges = [
+    { min: 10,   max: 500  }, // Level 1
+    { min: 100,  max: 999  }, // Level 2
+    { min: 1000, max: 2000 }, // Level 3
+    { min: 2001, max: 4000 }, // Level 4
+    { min: 4001, max: 5500 }, // Level 5
+    { min: 5501, max: 7000 }, // Level 6
+    { min: 7001, max: 8500 }, // Level 7
+    { min: 8501, max: 9999 }, // Level 8
+    { min: 1000, max: 9999 }, // Level 9
+    { min: 1000, max: 9999 }, // Level 10
+  ];
+  return ranges[Math.min(Math.max(level - 1, 0), ranges.length - 1)];
 }
 
 function generateUniqueNumbers(count, range, engine) {
   const nums = new Set();
-  while(nums.size < count) {
+  while (nums.size < count) {
     nums.add(engine.randomInt(range.min, range.max));
   }
   return Array.from(nums);
@@ -27,13 +44,16 @@ function generateUniqueNumbers(count, range, engine) {
 export function generateBinaryCompare(level, engine) {
   const range = levelRange(level);
   const [a, b] = generateUniqueNumbers(2, range, engine);
+  const big = Math.max(a, b).toLocaleString();
+  const small = Math.min(a, b).toLocaleString();
   return {
     type: 'binary_compare',
-    question: `Compare these two numbers: ${a} and ${b}`,
+    question: `Compare these two numbers: ${a.toLocaleString()} and ${b.toLocaleString()}`,
     numA: a,
     numB: b,
-    answer: a > b ? '>' : '<', // Since they are unique, they are never equal
+    answer: a > b ? '>' : '<',
     options: ['<', '>', '='],
+    explanation: `${big} is greater than ${small} when we compare from the highest place value!`,
   };
 }
 
@@ -43,59 +63,59 @@ export function generateOrderSet(level, engine) {
   const count = level === 3 ? 5 : level === 2 ? 4 : 3;
   const direction = engine.randomChoice(['ascending', 'descending']);
   const nums = generateUniqueNumbers(count, range, engine);
-  const answerArr = direction === 'ascending' ? [...nums].sort((a,b) => a-b) : [...nums].sort((a,b) => b-a);
-  
-  // Format as strings for options to make it multiple choice, 
-  // or return the raw numbers if we use a drag-and-drop component.
-  // We'll use a multiple choice for simplicity in PlayPhase to match reference.
-  const correctAnswer = answerArr.join(', ');
-  
-  // Distractors
-  const distractor1 = [...nums].sort((a,b) => engine.randomChoice([-1, 1])).join(', ');
-  const distractor2 = direction === 'ascending' ? [...nums].sort((a,b) => b-a).join(', ') : [...nums].sort((a,b) => a-b).join(', ');
-  
-  // Ensure distractors are unique
-  const optionsSet = new Set([correctAnswer, distractor1, distractor2]);
-  while(optionsSet.size < 3) {
-      optionsSet.add(engine.shuffle([...nums]).join(', '));
+  const answerArr = direction === 'ascending' ? [...nums].sort((a, b) => a - b) : [...nums].sort((a, b) => b - a);
+  const reverseArr = direction === 'ascending' ? [...nums].sort((a, b) => b - a) : [...nums].sort((a, b) => a - b);
+
+  const formatList = (arr) => arr.map(n => n.toLocaleString()).join('  •  ');
+  const correctAnswer = formatList(answerArr);
+
+  const optionsSet = new Set([correctAnswer, formatList(reverseArr)]);
+  let guard = 0;
+  while (optionsSet.size < 3 && guard < 20) {
+    guard++;
+    optionsSet.add(formatList(engine.shuffle(nums)));
   }
 
   return {
     type: 'order_set',
-    question: `Arrange these numbers from ${direction === 'ascending' ? 'least to greatest' : 'greatest to least'}:\n${nums.join(', ')}`,
+    question: `Arrange these numbers from ${direction === 'ascending' ? 'least to greatest' : 'greatest to least'}:\n${formatList(nums)}`,
     answer: correctAnswer,
     options: engine.shuffle(Array.from(optionsSet)),
+    explanation: `Compare the highest place value first, then move right (${direction === 'ascending' ? 'smallest to largest' : 'largest to smallest'}).`,
   };
 }
 
 // Type 3: Word Problem
 export function generateWordProblem(level, engine) {
   const names = ['John', 'Sarah', 'Mike', 'Priya', 'Lena', 'Omar', 'Aiko', 'Carlos', 'Emma', 'Ravi'];
-  const [nameA, nameB] = engine.shuffle([...names]).slice(0, 2);
+  const [nameA, nameB] = engine.shuffle(names).slice(0, 2);
   const range = levelRange(level);
   const [a, b] = generateUniqueNumbers(2, range, engine);
   const templates = [
-    `${nameA} has ${a} space credits. ${nameB} has ${b} space credits. Who has more?`,
-    `${nameA}'s rocket flew ${a} miles. ${nameB}'s rocket flew ${b} miles. Which rocket flew further?`,
-    `${nameA} collected ${a} star gems. ${nameB} collected ${b} star gems. Who has the bigger collection?`,
+    `${nameA} has ${a.toLocaleString()} space credits. ${nameB} has ${b.toLocaleString()} space credits. Who has more?`,
+    `${nameA}'s rocket flew ${a.toLocaleString()} miles. ${nameB}'s rocket flew ${b.toLocaleString()} miles. Which rocket flew further?`,
+    `${nameA} collected ${a.toLocaleString()} star gems. ${nameB} collected ${b.toLocaleString()} star gems. Who has the bigger collection?`,
   ];
   const q = engine.randomChoice(templates);
   const answer = a > b ? nameA : nameB;
+  const big = Math.max(a, b).toLocaleString();
+  const small = Math.min(a, b).toLocaleString();
   return {
     type: 'word_problem',
     question: q,
-    answer: answer,
+    answer,
     options: engine.shuffle([nameA, nameB, 'They are equal']),
+    explanation: `${answer} has ${big}, which is greater than ${small}!`,
   };
 }
 
 export function generateQuestion(level, seed) {
   const engine = createQuestionEngine(seed || Date.now());
   const r = engine.randomInt(1, 100);
-  
-  if (level === 1) {
-    return generateBinaryCompare(level, engine); // mostly binary compare for level 1
-  } else if (level === 2) {
+
+  if (level <= 2) {
+    return r < 80 ? generateBinaryCompare(level, engine) : generateWordProblem(level, engine);
+  } else if (level <= 5) {
     if (r < 50) return generateBinaryCompare(level, engine);
     else if (r < 80) return generateOrderSet(level, engine);
     else return generateWordProblem(level, engine);
@@ -106,17 +126,13 @@ export function generateQuestion(level, seed) {
   }
 }
 
-export function generateSessionQuestions() {
+export function generateSessionQuestions(totalWorlds = 10) {
   const questions = [];
-  // 3 worlds, 10 questions each
-  for (let w = 0; w < 3; w++) {
+  for (let w = 0; w < totalWorlds; w++) {
     const level = w + 1;
     for (let i = 0; i < 10; i++) {
       const q = generateQuestion(level, Date.now() + w * 100 + i);
       q.world = w;
-      q.explanation = q.type === 'binary_compare' ? `Compare the highest place values first.` :
-                      q.type === 'order_set' ? `Check the thousands, then hundreds, tens, and ones.` :
-                      `Look closely at the numbers to find the bigger one.`;
       questions.push(q);
     }
   }
