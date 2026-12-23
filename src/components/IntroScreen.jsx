@@ -1,33 +1,15 @@
-import { useEffect, useRef } from 'react';
-import { narrate, stopNarration } from '../utils/audio';
-import { introNarration } from '../utils/narration';
+import { stopNarration } from '../utils/audio';
 
 const JOURNEY_PHASES = [
   { icon: '🔍', label: 'Wonder', desc: 'The Great Sky Race' },
   { icon: '📖', label: 'Story', desc: 'Mission Control\'s Secret' },
   { icon: '🧪', label: 'Simulate', desc: 'Place Value Observatory' },
-  { icon: '🎮', label: 'Play', desc: 'Rocket Pilot Test' },
+  { icon: '🎯', label: 'Practice', desc: 'Rocket Pilot Test' },
   { icon: '📓', label: 'Reflect', desc: 'What did you learn?' },
 ];
 
-export default function IntroScreen({ onStart, audioEnabled, onToggleAudio }) {
-  const narrationRef = useRef(null);
-
-  useEffect(() => {
-    if (audioEnabled) {
-      const timer = setTimeout(() => {
-        narrationRef.current = narrate(introNarration(), true);
-      }, 200);
-      return () => {
-        clearTimeout(timer);
-        narrationRef.current?.cancel();
-        stopNarration();
-      };
-    }
-  }, [audioEnabled]);
-
+export default function IntroScreen({ onStart }) {
   const handleStart = () => {
-    narrationRef.current?.cancel();
     stopNarration();
     onStart();
   };
@@ -36,7 +18,7 @@ export default function IntroScreen({ onStart, audioEnabled, onToggleAudio }) {
     <div className="intro-screen">
       {/* Curriculum badge */}
       <div className="intro-badge">
-        ✨  · Grade 3 Maths
+        ✨ Great Sky Race · Grade 3 Maths
       </div>
 
       {/* Title */}

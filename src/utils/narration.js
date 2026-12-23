@@ -98,11 +98,15 @@ export function playReadQuestion(questionText) {
 }
 
 export function playCorrectNarration(streak = 0) {
-  return [];
+  return [
+    celebrate(streak >= 3 ? "Super streak!" : "Awesome job!"),
+  ];
 }
 
 export function playWrongNarration() {
-  return [];
+  return [
+    say("Not quite! Look closely at the highest place value first."),
+  ];
 }
 
 export function playWorldComplete(worldName, score, total) {

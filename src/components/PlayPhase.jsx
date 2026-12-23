@@ -5,9 +5,16 @@ import { playWorldIntro, playReadQuestion, playCorrectNarration, playWrongNarrat
 import QuestionRenderer from './QuestionRenderer';
 
 const WORLDS = [
-  { id: 0, name: 'Level 1: Cadet', icon: '⭐', color: '#ff4081', desc: 'Numbers 1–1,000' },
-  { id: 1, name: 'Level 2: Navigator', icon: '🧭', color: '#4caf50', desc: 'Numbers 1,001–5,000' },
-  { id: 2, name: 'Level 3: Commander', icon: '🚀', color: '#673ab7', desc: 'Numbers 5,001–10,000' },
+  { id: 0, name: 'Level 1: Cadet', icon: '⭐', color: '#ff4081', desc: 'Numbers 10–500' },
+  { id: 1, name: 'Level 2: Scout', icon: '🛸', color: '#e91e63', desc: 'Numbers 100–999' },
+  { id: 2, name: 'Level 3: Explorer', icon: '🔭', color: '#9c27b0', desc: 'Numbers 1,000–2,000' },
+  { id: 3, name: 'Level 4: Navigator', icon: '🧭', color: '#4caf50', desc: 'Numbers 2,001–4,000' },
+  { id: 4, name: 'Level 5: Pilot', icon: '✈️', color: '#00bcd4', desc: 'Numbers 4,001–5,500' },
+  { id: 5, name: 'Level 6: Captain', icon: '🌟', color: '#2196f3', desc: 'Numbers 5,501–7,000' },
+  { id: 6, name: 'Level 7: Commander', icon: '🚀', color: '#673ab7', desc: 'Numbers 7,001–8,500' },
+  { id: 7, name: 'Level 8: Admiral', icon: '🪐', color: '#ff9800', desc: 'Numbers 8,501–9,999' },
+  { id: 8, name: 'Level 9: Star Ace', icon: '☄️', color: '#ff5722', desc: 'Mix 1,000–9,999' },
+  { id: 9, name: 'Level 10: Grand Master', icon: '👑', color: '#ffc107', desc: 'Master Up to 10,000' },
 ];
 
 function calcXP(attempt, streak) {
@@ -37,9 +44,19 @@ export default function PlayPhase({ onComplete, audioEnabled }) {
   const [xpPopup, setXpPopup] = useState(null);
   const [worldComplete, setWorldComplete] = useState(false);
   const narrationRef = useRef(null);
+  const timerRef = useRef(null);
+  const scoreRef = useRef(0);
+  const livesRef = useRef(3);
   const [worldQuestions, setWorldQuestions] = useState([]);
 
   const q = worldQuestions[qIndex];
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      narrationRef.current?.cancel();
+    };
+  }, []);
 
   useEffect(() => {
     if (audioEnabled && q && !worldComplete && !feedback && currentWorld >= 0) {
@@ -54,10 +71,13 @@ export default function PlayPhase({ onComplete, audioEnabled }) {
   }, [qIndex, audioEnabled, q, worldComplete, feedback, currentWorld]);
 
   const startWorld = useCallback((worldId) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     const bank = generateSessionQuestions();
     const filtered = bank.filter(q => q.world === worldId);
     setWorldQuestions(filtered);
     setCurrentWorld(worldId);
+    scoreRef.current = 0;
+    livesRef.current = 3;
     setQIndex(0); setScore(0); setLives(3); setStreak(0);
     setWorldComplete(false); setFeedback(null); setAnswered(false);
     narrationRef.current?.cancel();
@@ -66,44 +86,47 @@ export default function PlayPhase({ onComplete, audioEnabled }) {
     }
   }, [audioEnabled]);
 
-  const finishWorld = useCallback(() => {
+  const finishWorld = useCallback((finalScore = scoreRef.current) => {
     const w = WORLDS[currentWorld];
-    const stars = calcStars(score, worldQuestions.length);
+    const total = worldQuestions.length;
+    const stars = calcStars(finalScore, total);
     sounds.badge();
-    setWorldResults(prev => ({ ...prev, [currentWorld]: { score, total: worldQuestions.length, stars } }));
+    setWorldResults(prev => ({ ...prev, [currentWorld]: { score: finalScore, total, stars } }));
     setWorldComplete(true);
     narrationRef.current?.cancel();
     if (audioEnabled) {
-      narrationRef.current = narrate(playWorldComplete(w.name, score, worldQuestions.length), true);
+      narrationRef.current = narrate(playWorldComplete(w.name, finalScore, total), true);
     }
-  }, [currentWorld, score, audioEnabled, worldQuestions.length]);
+  }, [currentWorld, audioEnabled, worldQuestions.length]);
 
   const backToMap = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     narrationRef.current?.cancel();
     stopNarration();
     setCurrentWorld(-1); setWorldComplete(false); setFeedback(null);
   }, []);
 
   const handleAllComplete = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     narrationRef.current?.cancel();
     stopNarration();
-    const totalScore = Object.values(worldResults).reduce((a, r) => a + r.score, 0) + score;
-    const totalQ = Object.values(worldResults).reduce((a, r) => a + r.total, 0) + (worldQuestions.length || 0);
+    const totalScore = Object.values(worldResults).reduce((a, r) => a + r.score, 0);
+    const totalQ = Object.values(worldResults).reduce((a, r) => a + r.total, 0);
     onComplete({
       score: totalScore, xp: totalXP, maxStreak,
       totalAnswered: totalQ,
-      worldResults: { ...worldResults, [currentWorld]: { score, total: worldQuestions.length, stars: calcStars(score, worldQuestions.length) } },
+      worldResults,
     });
-  }, [worldResults, score, totalXP, maxStreak, worldQuestions, currentWorld, onComplete]);
+  }, [worldResults, totalXP, maxStreak, onComplete]);
 
   const advance = useCallback(() => {
     setFeedback(null); setAnswered(false);
-    if (qIndex + 1 < worldQuestions.length && lives > 0) {
+    if (qIndex + 1 < worldQuestions.length && livesRef.current > 0) {
       setQIndex(i => i + 1);
     } else {
-      finishWorld();
+      finishWorld(scoreRef.current);
     }
-  }, [qIndex, worldQuestions.length, lives, finishWorld]);
+  }, [qIndex, worldQuestions.length, finishWorld]);
 
   const handleAnswer = useCallback((isCorrect) => {
     setAnswered(true);
@@ -111,7 +134,9 @@ export default function PlayPhase({ onComplete, audioEnabled }) {
     if (isCorrect) {
       const ns = streak + 1;
       const earned = calcXP(1, ns);
-      setScore(s => s + 1); setStreak(ns);
+      scoreRef.current += 1;
+      setScore(scoreRef.current);
+      setStreak(ns);
       setMaxStreak(ms => Math.max(ms, ns));
       setTotalXP(x => x + earned);
       sounds.correct();
@@ -122,18 +147,23 @@ export default function PlayPhase({ onComplete, audioEnabled }) {
       if (audioEnabled) {
         narrationRef.current = narrate(playCorrectNarration(ns), true);
       }
-      setTimeout(advance, 1800);
+      timerRef.current = setTimeout(advance, 1800);
     } else {
-      setStreak(0); setLives(l => l - 1);
+      setStreak(0);
+      livesRef.current -= 1;
+      setLives(livesRef.current);
       sounds.wrong();
       setFeedback({ type: 'wrong', message: 'Not quite!', sub: q.explanation });
       if (audioEnabled) {
         narrationRef.current = narrate(playWrongNarration(), true);
       }
-      if (lives - 1 <= 0) setTimeout(finishWorld, 2000);
-      else setTimeout(advance, 2000);
+      if (livesRef.current <= 0) {
+        timerRef.current = setTimeout(() => finishWorld(scoreRef.current), 2000);
+      } else {
+        timerRef.current = setTimeout(advance, 2000);
+      }
     }
-  }, [streak, q, advance, lives, finishWorld, audioEnabled]);
+  }, [streak, q, advance, finishWorld, audioEnabled]);
 
   // World Map
   if (currentWorld < 0) {
@@ -141,7 +171,7 @@ export default function PlayPhase({ onComplete, audioEnabled }) {
     return (
       <div className="play-phase">
         <div className="play-header">
-          <h2 className="play-title">🎮 Play — Choose Your World!</h2>
+          <h2 className="play-title">🎯 Practice — Choose Your Level!</h2>
           <p className="play-subtitle">Beat each world to unlock the next one. Earn stars and XP!</p>
           {totalXP > 0 && <div className="play-xp-badge">⭐ {totalXP} XP</div>}
         </div>
@@ -195,13 +225,11 @@ export default function PlayPhase({ onComplete, audioEnabled }) {
           <div className="world-complete-xp">⭐ {totalXP} XP earned</div>
           <div style={{ display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button className="btn btn-outline btn-sm" onClick={backToMap}>← World Map</button>
+            <button className="btn btn-secondary btn-sm" onClick={() => startWorld(currentWorld)}>🔄 Retry</button>
             {isLastWorld ? (
               <button className="btn btn-green" onClick={handleAllComplete}>🏆 Finish!</button>
             ) : (
-              <button className="btn btn-primary" onClick={() => {
-                setWorldResults(prev => ({ ...prev, [currentWorld]: { score, total: worldQuestions.length, stars } }));
-                startWorld(currentWorld + 1);
-              }}>Next World →</button>
+              <button className="btn btn-primary" onClick={() => startWorld(currentWorld + 1)}>Next World →</button>
             )}
           </div>
         </div>

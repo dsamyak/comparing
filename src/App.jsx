@@ -13,7 +13,7 @@ const JOURNEY_ITEMS = [
   { icon: '🔍', label: 'Wonder' },
   { icon: '📖', label: 'Story' },
   { icon: '🧪', label: 'Simulate' },
-  { icon: '🎮', label: 'Play' },
+  { icon: '🎯', label: 'Practice' },
   { icon: '📓', label: 'Reflect' },
 ];
 
@@ -53,10 +53,12 @@ export default function App() {
     <>
       <FloatingNumbers />
       <div className="app-container">
-        {/* Audio Toggle */}
-        <button className="audio-toggle-btn" onClick={toggleAudio} title={audioEnabled ? 'Mute' : 'Unmute'}>
-          {audioEnabled ? '🔊' : '🔇'}
-        </button>
+        {/* Audio Toggle (Intro Screen) */}
+        {!showJourney && (
+          <button className="audio-toggle-btn" onClick={toggleAudio} title={audioEnabled ? 'Mute' : 'Unmute'}>
+            {audioEnabled ? '🔊' : '🔇'}
+          </button>
+        )}
 
         {/* Home Button */}
         {showJourney && (
@@ -74,16 +76,33 @@ export default function App() {
               const isCompleted = phaseIndex > stepPhaseIndex;
               return (
                 <div key={i} className="journey-step-wrapper" style={{ display: 'flex', alignItems: 'center' }}>
-                  <div className={`journey-step ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}`}>
+                  <button
+                    type="button"
+                    className={`journey-step ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}`}
+                    onClick={() => {
+                      stopNarration();
+                      setPhase(PHASES[stepPhaseIndex]);
+                    }}
+                    title={`Go to ${item.label}`}
+                  >
                     <div className="journey-step-dot">{isCompleted ? '✓' : item.icon}</div>
                     <div className="journey-step-label">{item.label}</div>
-                  </div>
+                  </button>
                   {i < JOURNEY_ITEMS.length - 1 && (
                     <div className={`journey-connector ${phaseIndex > stepPhaseIndex ? 'filled' : ''}`} />
                   )}
                 </div>
               );
             })}
+            <button
+              type="button"
+              className="journey-audio-btn"
+              onClick={toggleAudio}
+              title={audioEnabled ? 'Mute' : 'Unmute'}
+              aria-label={audioEnabled ? 'Mute' : 'Unmute'}
+            >
+              {audioEnabled ? '🔊' : '🔇'}
+            </button>
           </div>
         )}
 
